@@ -52,7 +52,7 @@ struct Studio: View {
   @LocalState var midiOptions = ImportOptions()
   @LocalState var visual = false
   @LocalState var speed = 1.0
-  @LocalState var monitor: Progress?
+  @LocalState var renderWindow: RenderWindow?
   @LocalState var advanced = false
   @LocalState var width = 1080
   @LocalState var height = 1920
@@ -130,7 +130,6 @@ struct Studio: View {
         try body()
         DispatchQueue.main.async {
           busy = false
-          monitor = nil
           do {
             try done()
             status = ""
@@ -139,7 +138,6 @@ struct Studio: View {
       } catch {
         DispatchQueue.main.async {
           busy = false
-          monitor = nil
           status = error.localizedDescription
         }
       }
@@ -248,27 +246,37 @@ struct Studio: View {
                 let w = width
                 let h = height
                 let rate = fps
-                let tracker = Progress(totalUnitCount: 1000)
-                let started = Date()
-                if ext == "mp4" { monitor = tracker }
+                if ext == "mp4" {
+                  renderWindow?.panel.close()
+                  let window = RenderWindow(
+                    destination: u, format: "\(a.codec ?? "H.264") · \(w) × \(h) · \(rate) FPS")
+                  renderWindow = window
+                  task(
+                    {
+                      do {
+                        var lastUpdate = -Double.infinity
+                        try render(a, f, u, w, h, rate) { step in
+                          if window.cancellation.isCancelled { throw Fault("Экспорт отменён") }
+                          let now = ProcessInfo.processInfo.systemUptime
+                          if now - lastUpdate >= 0.1 {
+                            lastUpdate = now
+                            DispatchQueue.main.async { window.update(step) }
+                          }
+                        }
+                      } catch {
+                        DispatchQueue.main.async { window.finish(error) }
+                        throw error
+                      }
+                    },
+                    {
+                      window.finish(nil)
+                      NSWorkspace.shared.activateFileViewerSelecting([u])
+                    })
+                  return
+                }
                 task(
                   {
                     switch ext {
-                    case "mp4":
-                      try render(a, f, u, w, h, rate) { v in
-                        if tracker.isCancelled { throw Fault("Экспорт отменён") }
-                        let n = Int(v * 1000)
-                        if n != tracker.completedUnitCount {
-                          tracker.completedUnitCount = Int64(n)
-                          if n % 10 == 0 && n > 0 {
-                            DispatchQueue.main.async {
-                              status = String(
-                                format: "Видео %.0f %% · осталось %.0f с", v * 100,
-                                Date().timeIntervalSince(started) * (1 - v) / v)
-                            }
-                          }
-                        }
-                      }
                     case "wav": try audio(a, f, u)
                     case "m4a", "flac": try encodedAudio(a, f, u)
                     case "mid": try writeMIDI(a, f, u)
@@ -430,7 +438,6 @@ struct Studio: View {
           }
         }.padding()
       }
-      if busy, let monitor { Button("Отменить экспорт") { monitor.cancel() } }
       if !status.isEmpty { Text(status).textSelection(.enabled).padding(5) }
     }.frame(minWidth: 900, minHeight: 590).onAppear {
       if let recovered = try? Project.load(recovery) { adopt(recovered, nil) } else { check() }

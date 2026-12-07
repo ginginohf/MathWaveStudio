@@ -63,7 +63,8 @@ let styles = [
   "Mathematical Paper", "Dark Mathematics", "Polyphonic Colors", "Neon", "Vintage Notebook",
 ]
 func pitch(_ y: Double, _ p: Project) -> Double { p.base * exp2((y + p.transpose) / 12) }
-func audio(_ p: Project, _ fs: [Fn], _ url: URL) throws {
+func audio(_ p: Project, _ fs: [Fn], _ url: URL, progress: ((Double) throws -> Void)? = nil) throws
+{
   let gains = try p.tracks.map { try formula($0.gainFormula ?? "1") }
   let file = try AVAudioFile(
     forWriting: url,
@@ -89,6 +90,7 @@ func audio(_ p: Project, _ fs: [Fn], _ url: URL) throws {
   let ids = p.tracks.map { presets.firstIndex(of: $0.instrument) ?? 0 }
   var rng: UInt64 = 77
   for start in stride(from: 0, to: n, by: 1024) {
+    try progress?(Double(start) / Double(n))
     let size = min(1024, n - start)
     buf.frameLength = UInt32(size)
     for c in 0..<2 { buf.floatChannelData![c].update(repeating: 0, count: size) }

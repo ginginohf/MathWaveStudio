@@ -204,7 +204,7 @@ func draw(_ c: CGContext, _ w: Double, _ h: Double, _ p: Project, _ fs: [Fn], _ 
 }
 func render(
   _ p: Project, _ fs: [Fn], _ url: URL, _ w: Int = 1080, _ h: Int = 1920, _ fps: Int = 60,
-  _ progress: ((Double) throws -> Void)? = nil
+  _ progress: ((RenderStep) throws -> Void)? = nil
 ) throws {
   guard w >= 64, h >= 64, w <= 4096, h <= 4096, w % 2 == 0, h % 2 == 0, (1...120).contains(fps)
   else { throw Fault("Размер кадра или FPS вне диапазона") }
@@ -217,7 +217,7 @@ func render(
   defer { try? FileManager.default.removeItem(at: temp) }
   let wav = temp.appendingPathComponent("audio.wav")
   let movie = temp.appendingPathComponent(url.pathExtension == "mov" ? "output.mov" : "output.mp4")
-  try audio(p, fs, wav)
+  try audio(p, fs, wav) { try progress?(.audio($0)) }
   let proc = Process()
   let pipe = Pipe()
   _ = fcntl(pipe.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
@@ -269,8 +269,9 @@ func render(
         bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue
           | CGBitmapInfo.byteOrder32Little.rawValue)
     else { throw Fault("Ошибка кадра") }
-    for frame in 0..<Int(ceil(length * Double(fps))) {
-      try progress?(Double(frame) / (length * Double(fps)))
+    let total = Int(ceil(length * Double(fps)))
+    for frame in 0..<total {
+      try progress?(.encoding(frame, total))
       if p.loadLimit == true { Thread.sleep(forTimeInterval: 0.012) }
       try autoreleasepool {
         draw(c, Double(w), Double(h), p, fs, beginning + Double(frame) / Double(fps))
@@ -280,8 +281,13 @@ func render(
     }
   }
   try pipe.fileHandleForWriting.close()
+  while proc.isRunning {
+    try progress?(.finalizing)
+    Thread.sleep(forTimeInterval: 0.04)
+  }
   proc.waitUntilExit()
   guard proc.terminationStatus == 0 else { throw Fault("Ошибка кодирования видео") }
+  try progress?(.finalizing)
   try Data(contentsOf: movie, options: .mappedIfSafe).write(to: url, options: .atomic)
 }
 
