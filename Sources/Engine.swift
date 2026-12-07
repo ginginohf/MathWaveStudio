@@ -6,6 +6,7 @@ struct Track: Codable, Equatable {
   var name = "Мелодия", formula = "3*sin(2*x)", instrument = "Soft Piano", color = "#327467"
   var volume = 0.65, pan = 0.0
   var gainFormula: String?
+  var noteOnsets: [Double]?
   var attack: Double?, decay: Double?, sustain: Double?, release: Double?, vibrato: Double?,
     glide: Double?, lowpass: Double?, highpass: Double?, echo: Double?, reverb: Double?
   var mute = false, solo = false, hidden = false
@@ -65,6 +66,7 @@ let styles = [
 func pitch(_ y: Double, _ p: Project) -> Double { p.base * exp2((y + p.transpose) / 12) }
 func audio(_ p: Project, _ fs: [Fn], _ url: URL, progress: ((Double) throws -> Void)? = nil) throws
 {
+  var onsetIndices = Array(repeating: 0, count: p.tracks.count)
   let gains = try p.tracks.map { try formula($0.gainFormula ?? "1") }
   let file = try AVAudioFile(
     forWriting: url,
@@ -115,7 +117,9 @@ func audio(_ p: Project, _ fs: [Fn], _ url: URL, progress: ((Double) throws -> V
         let gain = gains[j](t * p.tempo / 120)
         let active = hz.isFinite && hz > 0 && hz < 22000
         if !active && levels[j] == 0 && echoes == 0 && rev == 0 { continue }
-        if active && (levels[j] == 0 || abs(y - pitchLast[j]) > 0.8) { ages[j] = 0 }
+        if active && (levels[j] == 0 || (tr.noteOnsets == nil && abs(y - pitchLast[j]) > 0.8)) {
+          ages[j] = 0
+        }
         if active {
           if smoothHz[j] == 0 { smoothHz[j] = hz }
           smoothHz[j] += (hz - smoothHz[j]) * glide
@@ -123,6 +127,13 @@ func audio(_ p: Project, _ fs: [Fn], _ url: URL, progress: ((Double) throws -> V
           pitchLast[j] = y
         }
         for s in k..<min(size, k + 16) {
+          if let onsets = tr.noteOnsets {
+            let clock = Double(start + s) * p.tempo / (48000 * 120)
+            while onsetIndices[j] < onsets.count && onsets[onsetIndices[j]] <= clock {
+              ages[j] = 0
+              onsetIndices[j] += 1
+            }
+          }
           levels[j] = max(0, min(1, levels[j] + (active ? 0.003 : -1 / (48000 * release))))
           guard levels[j] > 0 || echoes > 0 || rev > 0 else { continue }
           phases[j] += last[j] / 48000

@@ -52,6 +52,22 @@ with tempfile.TemporaryDirectory() as d:
     assert len(folded)==3
     pitches=[float(line.rstrip(',').split(',')[1]) for track in folded for line in track['formula'].splitlines()[1:-1]]
     assert len(pitches)==150 and set(pitches)=={-13,17,0}
+    # Four controller levels within one held key, then an adjacent softer strike.
+    events=bytes.fromhex('00 ff5103 07a120 00 b0077f 00 90457f 30 b00740 30 b00b40 30 b00b00 30 804500 00 b0077f 00 b00b7f 00 904540 60 804500 00 ff2f00')
+    mid.write_bytes(b'MThd'+struct.pack('>IHHH',6,0,1,96)+b'MTrk'+struct.pack('>I',len(events))+events)
+    run('import-midi',mid,'--output',project)
+    dynamics=json.loads(project.read_text())
+    trk=dynamics['tracks'][0]
+    assert trk['noteOnsets']==[0,1]
+    trk.update(waveform='Sine',attack=.08,sustain=1,volume=.25)
+    project.write_text(json.dumps(dynamics));result=samples()
+    def rms(t):
+        values=result[int(t*48000):int((t+.015)*48000)]
+        return math.sqrt(sum(x*x for x in values)/len(values))
+    ref=rms(.15)
+    assert .40<rms(.40)/ref<.60 and .19<rms(.65)/ref<.31
+    assert rms(.90)==0 and .40<rms(1.15)/ref<.60
+    assert rms(1.005)<.3*rms(1.15)
     # Verify a continuous pitch sweep against its phase integral.
     p['tracks']=[dict(tr,waveform='Sine',formula='12*x',sustain=1)]
     write();sweep=samples();cross=[i for i in range(4800,43200) if sweep[i]<=0<sweep[i+1]]

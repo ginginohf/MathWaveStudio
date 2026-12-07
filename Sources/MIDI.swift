@@ -82,6 +82,20 @@ func midi(_ url: URL, _ options: ImportOptions = ImportOptions()) throws -> Proj
       }
       return l
     }
+    // Snapshot channel volume and expression together. Multiple CCs on one tick
+    // take effect together, including changes while a key or sustain pedal is held.
+    var dynamics = [Control]()
+    var channelVolume = 100
+    var expression = 127
+    for event in controls where event.status == 176 && (event.a == 7 || event.a == 11) {
+      if event.a == 7 { channelVolume = event.b } else { expression = event.b }
+      let state = Control(beat: event.beat, status: 176, a: channelVolume, b: expression)
+      if dynamics.last?.beat == event.beat {
+        dynamics[dynamics.count - 1] = state
+      } else {
+        dynamics.append(state)
+      }
+    }
     var lanes = [[Note]]()
     // A repeated attack damps the sustained tail of the same key on this channel.
     var nextAttack = [Int: Double]()
@@ -130,9 +144,8 @@ func midi(_ url: URL, _ options: ImportOptions = ImportOptions()) throws -> Proj
       if let c = controls.first(where: { $0.status == 176 && $0.a == 10 }) {
         t.pan = Double(c.b) / 63.5 - 1
       }
-      if let c = controls.first(where: { $0.status == 176 && $0.a == 7 }) {
-        t.volume = Double(c.b) / 127
-      }
+      t.volume = 1
+      t.noteOnsets = lane.map { seconds($0.a) }
       var previous = lane.first?.pitch ?? 0
       for n in lane {
         let a = seconds(n.a)
@@ -140,7 +153,18 @@ func midi(_ url: URL, _ options: ImportOptions = ImportOptions()) throws -> Proj
         // Taper both edges so consecutive strikes of the same key stay distinct.
         let velocity = Double(n.velocity) / 127
         let edge = min(0.003, (b - a) / 4)
-        amps.append("\(a)<=x<\(b),\(velocity)*min(1,min((x-\(a))/\(edge),(\(b)-x)/\(edge)))")
+        var ccIndex = upper(dynamics, n.a)
+        var segmentStart = n.a
+        while segmentStart < n.b {
+          let end = ccIndex < dynamics.count ? min(n.b, dynamics[ccIndex].beat) : n.b
+          let state = ccIndex > 0 ? dynamics[ccIndex - 1] : nil
+          let level = velocity * Double(state?.a ?? 100) * Double(state?.b ?? 127) / (127 * 127)
+          amps.append(
+            "\(seconds(segmentStart))<=x<\(seconds(end)),\(level)*min(1,min((x-\(a))/\(edge),(\(b)-x)/\(edge)))"
+          )
+          segmentStart = end
+          ccIndex += 1
+        }
         var beat = n.a
         var k = upper(bends, beat)
         while beat < n.b {
