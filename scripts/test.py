@@ -41,4 +41,20 @@ with tempfile.TemporaryDirectory() as d:
     assert len(q['tracks'])==2 and abs(q['duration']-1.5)<.001,q
     run('validate',project);run('export-formulas',project,'--output',d/'score.txt')
     assert 'piecewise' in (d/'score.txt').read_text()
+    # Verify a continuous pitch sweep against its phase integral.
+    p['tracks']=[dict(tr,waveform='Sine',formula='12*x',sustain=1)]
+    write();sweep=samples();cross=[i for i in range(4800,43200) if sweep[i]<=0<sweep[i+1]]
+    expected=440*(2**.9-2**.1)/math.log(2)
+    assert abs(len(cross)-expected)<1.5
+    p['tracks'][0]['formula']='a=3; wob(z)=sin(z)*a; f(x)=wob(x)'
+    write();run('validate',project)
+    p['tracks'][0]['formula']='piecewise('+','.join(f'{i}<=x<{i+1},0' for i in range(16000))+')'
+    write();run('validate',project)
+    p['tracks'][0]['formula']='3*sin(x)';p.update(regionStart=.2,regionEnd=.45,exportWidth=320,exportHeight=240,exportFPS=24)
+    for codec,ext,want in [('HEVC','mp4','hevc'),('ProRes','mov','prores')]:
+        p['codec']=codec;write();out=d/('encoded.'+ext);run('render',project,'--output',out);stream=probe(out)[0]
+        assert stream['codec_name']==want and abs(float(stream['duration'])-.25)<.001 and stream['width']==320
+    for ext,want in [('flac','flac'),('m4a','aac')]:
+        out=d/('encoded.'+ext);run('export-audio',project,'--output',out);assert probe(out)[0]['codec_name']==want
+    run('snapshot',project,'--output',d/'frame.png');assert (d/'frame.png').read_bytes()[:4]==bytes.fromhex('89504e47')
 print('PASS: demos, expression evaluation, domains, frequency, transitions, stereo PCM, 128 voices, MIDI tempo map and chord, project round-trip, H.264/AAC vertical render and timestamps')
