@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "title": "Инвенция",
+  "duration": 8.0,
+  "tempo": 120,
+  "base": 440,
+  "transpose": 0,
+  "style": "Polyphonic Colors",
+  "drawing": "Ghost Preview",
+  "camera": "Moving Camera",
+  "tracks": [
+    {
+      "name": "Тема",
+      "formula": "piecewise(\n0<=x<0.465, -9,\n0.5<=x<0.965, -5,\n1<=x<1.465, -2,\n1.5<=x<1.965, 3,\n2<=x<2.465, 2,\n2.5<=x<2.965, -2,\n3<=x<3.465, -5,\n3.5<=x<3.965, -7,\n4<=x<4.465, -9,\n4.5<=x<4.965, -5,\n5<=x<5.465, 0,\n5.5<=x<5.965, 3,\n6<=x<6.465, 2,\n6.5<=x<6.965, 0,\n7<=x<7.465, -2,\n7.5<=x<7.965, -5\n)",
+      "instrument": "Flute",
+      "color": "#2c786d",
+      "volume": 0.68,
+      "pan": 0,
+      "mute": false,
+      "solo": false,
+      "hidden": false
+    },
+    {
+      "name": "Бас",
+      "formula": "piecewise(\n0<=x<0.93, -21,\n1<=x<1.93, -16,\n2<=x<2.93, -18,\n3<=x<3.93, -14,\n4<=x<4.93, -21,\n5<=x<5.93, -16,\n6<=x<6.93, -18,\n7<=x<7.93, -14\n)",
+      "instrument": "Deep Bass",
+      "color": "#b27548",
+      "volume": 0.34,
+      "pan": -0.2,
+      "mute": false,
+      "solo": false,
+      "hidden": false
+    }
+  ]
+}

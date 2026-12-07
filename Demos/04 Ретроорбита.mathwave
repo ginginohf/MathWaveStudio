@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "title": "Ретроорбита",
+  "duration": 6.0,
+  "tempo": 120,
+  "base": 440,
+  "transpose": 0,
+  "style": "Polyphonic Colors",
+  "drawing": "Ghost Preview",
+  "camera": "Moving Camera",
+  "tracks": [
+    {
+      "name": "Тема",
+      "formula": "piecewise(\n0<=x<0.34875, -9,\n0.375<=x<0.72375, -5,\n0.75<=x<1.09875, -2,\n1.125<=x<1.47375, 3,\n1.5<=x<1.84875, 2,\n1.875<=x<2.22375, -2,\n2.25<=x<2.59875, -5,\n2.625<=x<2.97375, -7,\n3<=x<3.34875, -9,\n3.375<=x<3.72375, -5,\n3.75<=x<4.09875, 0,\n4.125<=x<4.47375, 3,\n4.5<=x<4.84875, 2,\n4.875<=x<5.22375, 0,\n5.25<=x<5.59875, -2,\n5.625<=x<5.97375, -5\n)",
+      "instrument": "Retro Synth",
+      "color": "#2c786d",
+      "volume": 0.68,
+      "pan": 0,
+      "mute": false,
+      "solo": false,
+      "hidden": false
+    },
+    {
+      "name": "Бас",
+      "formula": "piecewise(\n0<=x<0.93, -21,\n1<=x<1.93, -16,\n2<=x<2.93, -18,\n3<=x<3.93, -14,\n4<=x<4.93, -21,\n5<=x<5.93, -16\n)",
+      "instrument": "Deep Bass",
+      "color": "#b27548",
+      "volume": 0.34,
+      "pan": -0.2,
+      "mute": false,
+      "solo": false,
+      "hidden": false
+    },
+    {
+      "name": "Гармония 1",
+      "formula": "piecewise(\n0<=x<1.86, -5,\n2<=x<3.86, 0,\n4<=x<5.86, -2\n)",
+      "instrument": "Ambient Pad",
+      "color": "#6767a6",
+      "volume": 0.34,
+      "pan": 0.35,
+      "mute": false,
+      "solo": false,
+      "hidden": false
+    },
+    {
+      "name": "Гармония 2",
+      "formula": "piecewise(\n0<=x<1.86, -2,\n2<=x<3.86, 3,\n4<=x<5.86, 1\n)",
+      "instrument": "Ambient Pad",
+      "color": "#a55267",
+      "volume": 0.34,
+      "pan": -0.4,
+      "mute": false,
+      "solo": false,
+      "hidden": false
+    }
+  ]
+}

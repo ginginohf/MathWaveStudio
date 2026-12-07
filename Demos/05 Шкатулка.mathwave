@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "title": "Шкатулка",
+  "duration": 6.0,
+  "tempo": 120,
+  "base": 440,
+  "transpose": 0,
+  "style": "Mathematical Paper",
+  "drawing": "Ghost Preview",
+  "camera": "Moving Camera",
+  "tracks": [
+    {
+      "name": "Тема",
+      "formula": "piecewise(\n0<=x<0.34875, -9,\n0.375<=x<0.72375, -5,\n0.75<=x<1.09875, -2,\n1.125<=x<1.47375, 3,\n1.5<=x<1.84875, 2,\n1.875<=x<2.22375, -2,\n2.25<=x<2.59875, -5,\n2.625<=x<2.97375, -7,\n3<=x<3.34875, -9,\n3.375<=x<3.72375, -5,\n3.75<=x<4.09875, 0,\n4.125<=x<4.47375, 3,\n4.5<=x<4.84875, 2,\n4.875<=x<5.22375, 0,\n5.25<=x<5.59875, -2,\n5.625<=x<5.97375, -5\n)",
+      "instrument": "Music Box",
+      "color": "#2c786d",
+      "volume": 0.68,
+      "pan": 0,
+      "mute": false,
+      "solo": false,
+      "hidden": false
+    }
+  ]
+}

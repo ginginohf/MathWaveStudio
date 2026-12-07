@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "title": "Непрерывное движение",
+  "duration": 8.0,
+  "tempo": 120,
+  "base": 440,
+  "transpose": 0,
+  "style": "Mathematical Paper",
+  "drawing": "Ghost Preview",
+  "camera": "Moving Camera",
+  "tracks": [
+    {
+      "name": "Тема",
+      "formula": "f(x) = 4*sin(pi*x/2) + 1.4*cos(2*pi*x/3) + 0.12*sin(32*x)",
+      "instrument": "Warm Analog",
+      "color": "#2c786d",
+      "volume": 0.68,
+      "pan": 0,
+      "mute": false,
+      "solo": false,
+      "hidden": false
+    }
+  ]
+}

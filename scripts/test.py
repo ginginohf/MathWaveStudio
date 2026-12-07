@@ -1,0 +1,44 @@
+"""Integration regressions against the release CLI and decoded media streams."""
+import array, json, math, struct, subprocess, tempfile, wave
+from pathlib import Path
+root=Path(__file__).resolve().parents[1]
+cli=str(root/'dist/mathwave-cli')
+def run(*a):return subprocess.check_output([cli,*map(str,a)])
+def probe(file):
+    return json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',file]))['streams']
+with tempfile.TemporaryDirectory() as d:
+    d=Path(d); project=d/'a.mathwave';wav=d/'a.wav';mp4=d/'a.mp4'
+    examples=sorted((root/'Demos').glob('*.mathwave'))
+    for file in examples:run('validate',file)
+    p=json.loads(examples[0].read_text());p['duration']=1
+    formula='f(x) = piecewise(0 ≤ x < .3, -2^2 + sqrt(16), .5 ≤ x < .9, 6 × 2)'
+    p['tracks'][0].update(formula=formula,instrument='Sub Bass')
+    def write():project.write_text(json.dumps(p))
+    def samples():
+        run('export-audio',project,'--output',wav)
+        with wave.open(str(wav)) as f:
+            assert f.getframerate()==48000 and f.getnchannels()==2
+            return array.array('h',f.readframes(f.getnframes()))[::2]
+    write();a=samples()
+    for lo,hi,hz in [(.05,.25,440),(.55,.8,880)]:
+        part=a[int(lo*48000):int(hi*48000)]
+        cross=[k for k,(x,y) in enumerate(zip(part,part[1:])) if x<=0<y];freq=48000*(len(cross)-1)/(cross[-1]-cross[0])
+        assert abs(freq-hz)<0.2,(freq,hz)
+    assert max(map(abs,a[16000:23000]))==0
+    assert max(map(abs,a))<32767
+    assert max(abs(x-y) for x,y in zip(a,a[1:]))<3000
+    run('render',project,'--output',mp4);v,s=probe(mp4)
+    assert (v['width'],v['height'],v['r_frame_rate'],s['sample_rate'])==(1080,1920,'60/1','48000')
+    assert abs(float(v['duration'])-float(s['duration']))<1/60
+    tr=p['tracks'][0].copy();tr['formula']='12';p['tracks']+=[tr];write();b=samples()
+    assert a!=b and max(map(abs,b[16000:23000]))>0
+    p['tracks']= [dict(tr,volume=.005) for _ in range(128)];write();assert max(samples())>0
+    p['tracks'][0]['formula']='sin(';write();assert subprocess.run([cli,'validate',project],capture_output=True).returncode
+    # Two simultaneous notes across a tempo change at beat one.
+    events=bytes.fromhex('00 ff5103 07a120 00 9045 50 00 9049 50 60 ff5103 0f4240 60 8045 00 00 8049 00 00 ff2f00')
+    mid=d/'chord.mid';mid.write_bytes(b'MThd'+struct.pack('>IHHH',6,0,1,96)+b'MTrk'+struct.pack('>I',len(events))+events)
+    run('import-midi',mid,'--output',project);q=json.loads(project.read_text())
+    assert len(q['tracks'])==2 and abs(q['duration']-1.5)<.001,q
+    run('validate',project);run('export-formulas',project,'--output',d/'score.txt')
+    assert 'piecewise' in (d/'score.txt').read_text()
+print('PASS: demos, expression evaluation, domains, frequency, transitions, stereo PCM, 128 voices, MIDI tempo map and chord, project round-trip, H.264/AAC vertical render and timestamps')
