@@ -41,3 +41,6 @@
 "Готово" = "Done";
 "Сетка" = "Grid";
 "Снизить нагрузку при экспорте" = "Reduce export load";
+"Тембр всех дорожек" = "Instrument for all tracks";
+
+"Из MIDI-файла" = "Use MIDI instruments";

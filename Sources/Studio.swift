@@ -333,6 +333,11 @@ struct Studio: View {
               Picker("Тембр", selection: $p.tracks[sel].instrument) {
                 ForEach(presets, id: \.self) { Text($0) }
               }
+              Menu("Тембр всех дорожек") {
+                ForEach(presets, id: \.self) { instrument in
+                  Button(instrument) { p.setInstrumentForAllTracks(instrument) }
+                }
+              }
               Text("Громкость")
               Slider(value: $p.tracks[sel].volume, in: 0...1)
               Text("Панорама")
@@ -505,6 +510,10 @@ struct Studio: View {
     .sheet(isPresented: $midiSettings) {
       VStack(alignment: .leading, spacing: 12) {
         Text("Преобразование MIDI").font(.headline)
+        Picker("Тембр всех дорожек", selection: $midiOptions.instrument) {
+          Text("Из MIDI-файла").tag(String?.none)
+          ForEach(presets, id: \.self) { Text($0).tag(Optional($0)) }
+        }
         Toggle("Переносить ноты в диапазон по октавам", isOn: $midiOptions.foldOctaves)
         Toggle("Включать ударные вне карты General MIDI", isOn: $midiOptions.includeExtendedDrums)
         Toggle("Мягкая атака", isOn: $midiOptions.attack)

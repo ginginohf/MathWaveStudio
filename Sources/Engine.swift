@@ -20,6 +20,9 @@ struct Project: Codable, Equatable {
     ghost: Double?, grid: Bool?, exportWidth: Int?, exportHeight: Int?, exportFPS: Int?,
     codec: String?
   var tracks = [Track()]
+  mutating func setInstrumentForAllTracks(_ instrument: String) {
+    for index in tracks.indices { tracks[index].instrument = instrument }
+  }
   func nextTrackColor() -> String {
     let used = Set(tracks.map { $0.color.uppercased() })
     for index in 0...used.count {

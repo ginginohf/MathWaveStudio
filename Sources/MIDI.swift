@@ -9,6 +9,7 @@ private struct Control {
   var beat: Double, status: Int, a: Int, b: Int
 }
 struct ImportOptions {
+  var instrument: String?
   var attack = false, bend = false, vibrato = false, glide = false, humanize = false
   var includeExtendedDrums = false
   var foldOctaves = true
@@ -193,6 +194,7 @@ func midi(_ url: URL, _ options: ImportOptions = ImportOptions()) throws -> Proj
     }
   }
   guard !p.tracks.isEmpty else { throw Fault("В MIDI нет нот") }
+  if let instrument = options.instrument { p.setInstrumentForAllTracks(instrument) }
   _ = try p.compiled()
   return p
 }
