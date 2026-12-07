@@ -41,6 +41,17 @@ with tempfile.TemporaryDirectory() as d:
     assert len(q['tracks'])==2 and abs(q['duration']-1.5)<.001,q
     run('validate',project);run('export-formulas',project,'--output',d/'score.txt')
     assert 'piecewise' in (d/'score.txt').read_text()
+    # Repeated keys under sustain reuse their voices. Fold both ends by whole octaves.
+    events=bytearray.fromhex('00 b0 40 7f')
+    for key in [20,110,69]*50:
+        events.extend([0,0x90,key,95,12,0x80,key,0])
+    events.extend(bytes.fromhex('00 b0 40 00 00 ff 2f 00'))
+    mid.write_bytes(b'MThd'+struct.pack('>IHHH',6,0,1,96)+b'MTrk'+struct.pack('>I',len(events))+events)
+    run('import-midi',mid,'--output',project)
+    folded=json.loads(project.read_text())['tracks']
+    assert len(folded)==3
+    pitches=[float(line.rstrip(',').split(',')[1]) for track in folded for line in track['formula'].splitlines()[1:-1]]
+    assert len(pitches)==150 and set(pitches)=={-13,17,0}
     # Verify a continuous pitch sweep against its phase integral.
     p['tracks']=[dict(tr,waveform='Sine',formula='12*x',sustain=1)]
     write();sweep=samples();cross=[i for i in range(4800,43200) if sweep[i]<=0<sweep[i+1]]

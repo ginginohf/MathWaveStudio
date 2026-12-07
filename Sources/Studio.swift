@@ -109,7 +109,9 @@ struct Studio: View {
   func open(_ file: URL) {
     do {
       if ["mid", "midi"].contains(file.pathExtension.lowercased()) {
-        adopt(try midi(file, midiOptions), nil)
+        var options = midiOptions
+        options.range = max(1,p.range ?? 24)
+        adopt(try midi(file, options), nil)
       } else {
         adopt(try Project.load(file), file)
       }
@@ -487,6 +489,7 @@ struct Studio: View {
     .sheet(isPresented: $midiSettings) {
       VStack(alignment: .leading, spacing: 12) {
         Text("Преобразование MIDI").font(.headline)
+        Toggle("Переносить ноты в диапазон по октавам", isOn: $midiOptions.foldOctaves)
         Toggle("Мягкая атака", isOn: $midiOptions.attack)
         Toggle("Экспоненциальный изгиб", isOn: $midiOptions.bend)
         Toggle("Вибрато", isOn: $midiOptions.vibrato)
@@ -494,7 +497,7 @@ struct Studio: View {
         Toggle("Микроотклонения", isOn: $midiOptions.humanize)
         Text("Интенсивность")
         Slider(value: $midiOptions.amount, in: 0...1)
-        Button("Точное соответствие") { midiOptions = ImportOptions() }
+        Button("Точное соответствие") { midiOptions = ImportOptions(); midiOptions.foldOctaves = false }
         Button("Готово") { midiSettings = false }
       }.padding(24).frame(width: 340)
     }

@@ -97,6 +97,7 @@ func audio(_ p: Project, _ fs: [Fn], _ url: URL) throws {
         let hz = pitch(y, p)
         let gain = gains[j](t * p.tempo / 120)
         let active = hz.isFinite && hz > 0 && hz < 22000
+        if !active && levels[j] == 0 && echoes == 0 && rev == 0 { continue }
         if active && (levels[j] == 0 || abs(y - pitchLast[j]) > 0.8) { ages[j] = 0 }
         if active {
           if smoothHz[j] == 0 { smoothHz[j] = hz }

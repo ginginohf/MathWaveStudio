@@ -10,6 +10,8 @@ private struct Control {
 }
 struct ImportOptions {
   var attack = false, bend = false, vibrato = false, glide = false, humanize = false
+  var foldOctaves = true
+  var range = 24.0
   var amount = 0.3
 }
 func midi(_ url: URL, _ options: ImportOptions = ImportOptions()) throws -> Project {
@@ -30,6 +32,7 @@ func midi(_ url: URL, _ options: ImportOptions = ImportOptions()) throws -> Proj
   var p = Project()
   p.title = url.deletingPathExtension().lastPathComponent
   p.tracks = []
+  p.range = options.range
   p.duration = 0
   for i in 0..<count {
     var track: MusicTrack?
@@ -77,10 +80,29 @@ func midi(_ url: URL, _ options: ImportOptions = ImportOptions()) throws -> Proj
       return l
     }
     var lanes = [[Note]]()
-    for var n in notes {
+    // A repeated attack damps the sustained tail of the same key on this channel.
+    var nextAttack = [Int: Double]()
+    var nextSameKey = Array(repeating: Double.infinity, count: notes.count)
+    for index in notes.indices.reversed() {
+      let note = notes[index]
+      nextSameKey[index] = nextAttack[note.pitch] ?? .infinity
+      nextAttack[note.pitch] = note.a
+    }
+    for (index, original) in notes.enumerated() {
+      var n = original
+      guard n.b > n.a else { continue }
       let k = upper(pedals, n.b)
       if k > 0, pedals[k - 1].b >= 64, let off = pedals[k...].first(where: { $0.b < 64 }) {
-        n.b = off.beat
+        n.b = max(n.b, min(off.beat, nextSameKey[index]))
+      }
+      if options.foldOctaves {
+        let extent = max(1, options.range)
+        let excess = abs(Double(n.pitch)) - extent
+        if excess > 0 {
+          let shift = Int(ceil(excess / 12)) * 12
+          let candidate = n.pitch + (n.pitch > 0 ? -shift : shift)
+          if abs(candidate) < abs(n.pitch) { n.pitch = candidate }
+        }
       }
       let j = lanes.firstIndex { ($0.last?.b ?? 0) <= n.a } ?? lanes.count
       if j == lanes.count { lanes.append([]) }
