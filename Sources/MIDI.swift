@@ -10,6 +10,7 @@ private struct Control {
 }
 struct ImportOptions {
   var attack = false, bend = false, vibrato = false, glide = false, humanize = false
+  var includeExtendedDrums = false
   var foldOctaves = true
   var range = 24.0
   var amount = 0.3
@@ -56,10 +57,12 @@ func midi(_ url: URL, _ options: ImportOptions = ImportOptions()) throws -> Proj
       if let data, kind == kMusicEventType_MIDINoteMessage {
         let n = data.load(as: MIDINoteMessage.self)
         channel = Int(n.channel)
-        notes.append(
-          Note(
-            a: beat, b: beat + Double(n.duration), pitch: Int(n.note) - 69,
-            velocity: Int(n.velocity)))
+        if channel != 9 || options.includeExtendedDrums || (35...81).contains(Int(n.note)) {
+          notes.append(
+            Note(
+              a: beat, b: beat + Double(n.duration), pitch: Int(n.note) - 69,
+              velocity: Int(n.velocity)))
+        }
       } else if let data, kind == kMusicEventType_MIDIChannelMessage {
         let c = data.load(as: MIDIChannelMessage.self)
         controls.append(
@@ -113,6 +116,7 @@ func midi(_ url: URL, _ options: ImportOptions = ImportOptions()) throws -> Proj
       var t = Track()
       var parts = [String]()
       var amps = [String]()
+      t.color = p.nextTrackColor()
       t.name = "MIDI \(channel+1) · \(p.tracks.count+1)"
       let program = controls.first { $0.status == 192 }?.a ?? 0
       t.instrument =
@@ -133,7 +137,10 @@ func midi(_ url: URL, _ options: ImportOptions = ImportOptions()) throws -> Proj
       for n in lane {
         let a = seconds(n.a)
         let b = seconds(n.b)
-        amps.append("\(a)<=x<\(b),\(Double(n.velocity)/127)")
+        // Taper both edges so consecutive strikes of the same key stay distinct.
+        let velocity = Double(n.velocity) / 127
+        let edge = min(0.003, (b - a) / 4)
+        amps.append("\(a)<=x<\(b),\(velocity)*min(1,min((x-\(a))/\(edge),(\(b)-x)/\(edge)))")
         var beat = n.a
         var k = upper(bends, beat)
         while beat < n.b {

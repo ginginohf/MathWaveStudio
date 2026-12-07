@@ -22,7 +22,6 @@ func compose(
   let scale = [0, 2, minor ? 3 : 4, 5, 7, 9, genre == 5 ? 10 : 11]
   func note(_ degree: Int) -> Int { key - 9 + 12 * (degree / 7) + scale[degree % 7] }
   let motif = [0, 2, 4, 2, 1, 0, 2, 4]
-  let palette = ["257c70", "9a6143", "686ba8", "aa8053", "47748a", "824957"]
   let leads = [0, 3, 1, 13, 4, 1, 12, 7, 5]
   let progression =
     harmony == 1
@@ -31,7 +30,7 @@ func compose(
   for j in 0..<voices {
     var t = Track()
     t.name = ["Тема", "Бас", "Гармония", "Арпеджио", "Пульс", "Ответ"][j % 6]
-    t.color = "#" + palette[j % 6]
+    t.color = p.nextTrackColor()
     t.instrument = presets[[leads[genre], 10, genre == 6 ? 12 : 6, 5, 14, 7][j % 6]]
     if j == 0, lead != "Авто" { t.instrument = lead }
     t.vibrato = vibrato

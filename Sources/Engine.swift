@@ -12,13 +12,28 @@ struct Track: Codable, Equatable {
 }
 struct Project: Codable, Equatable {
   var version = 1, title = "Этюд", duration = 8.0, tempo = 120.0, base = 440.0, transpose = 0.0,
-    style = "Mathematical Paper", camera = "Moving Camera", drawing = "Ghost Preview"
+    style = "Polyphonic Colors", camera = "Moving Camera", drawing = "Ghost Preview"
   var formulaMode: String?
   var regionStart: Double?, regionEnd: Double?, loadLimit: Bool?, background: String?
   var master: Double?, window: Double?, range: Double?, thickness: Double?, radius: Double?,
     ghost: Double?, grid: Bool?, exportWidth: Int?, exportHeight: Int?, exportFPS: Int?,
     codec: String?
   var tracks = [Track()]
+  func nextTrackColor() -> String {
+    let used = Set(tracks.map { $0.color.uppercased() })
+    for index in 0...used.count {
+      let hue = (0.445 + Double(index) * 0.61803398875).truncatingRemainder(dividingBy: 1)
+      let color = NSColor(srgbRed: 0, green: 0, blue: 0, alpha: 1)
+      let tint =
+        NSColor(calibratedHue: hue, saturation: 0.66, brightness: 0.64, alpha: 1).usingColorSpace(
+          .sRGB) ?? color
+      let hex = String(
+        format: "#%02X%02X%02X", Int(tint.redComponent * 255), Int(tint.greenComponent * 255),
+        Int(tint.blueComponent * 255))
+      if !used.contains(hex) { return hex }
+    }
+    return "#327467"
+  }
   func compiled() throws -> [Fn] {
     guard version == 1, duration.isFinite, (0.01...3600).contains(duration),
       (1...1000).contains(tempo), (1...20000).contains(base), tracks.count <= 128

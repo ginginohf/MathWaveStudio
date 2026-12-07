@@ -110,7 +110,7 @@ struct Studio: View {
     do {
       if ["mid", "midi"].contains(file.pathExtension.lowercased()) {
         var options = midiOptions
-        options.range = max(1,p.range ?? 24)
+        options.range = max(1, p.range ?? 24)
         adopt(try midi(file, options), nil)
       } else {
         adopt(try Project.load(file), file)
@@ -290,16 +290,25 @@ struct Studio: View {
           VStack(alignment: .leading) {
             Text("Дорожки").font(.headline)
             List(selection: Binding<Int?>(get: { sel }, set: { if let v = $0 { sel = v } })) {
-              ForEach(p.tracks.indices, id: \.self) { j in Text(p.tracks[j].name).tag(j) }
+              ForEach(p.tracks.indices, id: \.self) { j in
+                HStack {
+                  Circle().fill(Color(cgColor: rgb(p.tracks[j].color))).frame(width: 9, height: 9)
+                  Text(p.tracks[j].name)
+                }.tag(j)
+              }
             }
             HStack {
               Button("+") {
-                p.tracks.append(Track())
+                var track = Track()
+                track.color = p.nextTrackColor()
+                p.tracks.append(track)
                 sel = p.tracks.count - 1
               }
               Button("Копия") {
                 if p.tracks.indices.contains(sel) {
-                  p.tracks.append(p.tracks[sel])
+                  var track = p.tracks[sel]
+                  track.color = p.nextTrackColor()
+                  p.tracks.append(track)
                   sel = p.tracks.count - 1
                 }
               }
@@ -490,6 +499,7 @@ struct Studio: View {
       VStack(alignment: .leading, spacing: 12) {
         Text("Преобразование MIDI").font(.headline)
         Toggle("Переносить ноты в диапазон по октавам", isOn: $midiOptions.foldOctaves)
+        Toggle("Включать ударные вне карты General MIDI", isOn: $midiOptions.includeExtendedDrums)
         Toggle("Мягкая атака", isOn: $midiOptions.attack)
         Toggle("Экспоненциальный изгиб", isOn: $midiOptions.bend)
         Toggle("Вибрато", isOn: $midiOptions.vibrato)
@@ -497,7 +507,10 @@ struct Studio: View {
         Toggle("Микроотклонения", isOn: $midiOptions.humanize)
         Text("Интенсивность")
         Slider(value: $midiOptions.amount, in: 0...1)
-        Button("Точное соответствие") { midiOptions = ImportOptions(); midiOptions.foldOctaves = false }
+        Button("Точное соответствие") {
+          midiOptions = ImportOptions()
+          midiOptions.foldOctaves = false
+        }
         Button("Готово") { midiSettings = false }
       }.padding(24).frame(width: 340)
     }
@@ -505,7 +518,7 @@ struct Studio: View {
       VStack(alignment: .leading, spacing: 10) {
         Picker(
           "Формулы",
-          selection: Binding(get: { p.formulaMode ?? "Сегменты" }, set: { p.formulaMode = $0 })
+          selection: Binding(get: { p.formulaMode ?? "Полифония" }, set: { p.formulaMode = $0 })
         ) { ForEach(["Сегменты", "Страницы", "Полифония"], id: \.self) { Text($0) } }
         adjust("Окно камеры, с", \.window, 8)
         Button("Подобрать масштаб по высоте") {

@@ -114,26 +114,49 @@ func draw(_ c: CGContext, _ w: Double, _ h: Double, _ p: Project, _ fs: [Fn], _ 
     c.restoreGState()
   }
   c.setAlpha(1)
+  if (p.formulaMode ?? "Полифония") == "Полифония" {
+    let x = time * p.tempo / 120
+    let solo = p.tracks.contains { $0.solo }
+    var captions = [(String, CGColor)]()
+    for k in fs.indices where p.tracks.indices.contains(k) {
+      let track = p.tracks[k]
+      let hz = pitch(fs[k](x), p)
+      guard !track.mute, !solo || track.solo, track.volume > 0, (p.master ?? 1) > 0,
+        time < p.duration, hz.isFinite, hz > 0, hz < 22000
+      else { continue }
+      let caption = CaptionExpression.get(track)
+      guard caption.gain(x) > 0 else { continue }
+      let rhs = caption.expression(at: x).replacingOccurrences(of: "\n", with: " ")
+      captions.append(("\(track.name)   f(x) = \(rhs)", rgb(track.color)))
+    }
+    guard !captions.isEmpty else { return }
+    let columns = max(1, Int(ceil(sqrt(Double(captions.count) * (right - pad) / (h * 0.25 * 13)))))
+    let rows = (captions.count + columns - 1) / columns
+    let cell = (right - pad) / Double(columns)
+    let lineHeight = min(26 * scale, h * 0.25 / Double(rows))
+    for (i, item) in captions.enumerated() {
+      let fontSize = min(19 * scale, lineHeight * 0.78)
+      let font = CTFontCreateWithName("TimesNewRomanPSMT" as CFString, fontSize, nil)
+      let line = CTLineCreateWithAttributedString(
+        NSAttributedString(string: item.0, attributes: [.font: font, .foregroundColor: item.1]))
+      let width = CTLineGetTypographicBounds(line, nil, nil, nil)
+      let ratio = min(1, (cell - 4 * scale) / max(1, width))
+      c.saveGState()
+      c.translateBy(x: pad + Double(i / rows) * cell, y: h * 0.27 - Double(i % rows) * lineHeight)
+      c.scaleBy(x: ratio, y: ratio)
+      c.textMatrix = .identity
+      c.textPosition = .zero
+      CTLineDraw(line, c)
+      c.restoreGState()
+    }
+    return
+  }
   let j = visible.first ?? 0
   if p.tracks.indices.contains(j) {
     let source = p.tracks[j].formula
     let rows = source.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
     let clock = time * p.tempo / 120
-    if p.formulaMode == "Полифония" {
-      let page = min(
-        max(0, (visible.count - 1) / 3), Int(time / 4) % max(1, (visible.count + 2) / 3))
-      for (row, k) in visible.dropFirst(page * 3).prefix(3).enumerated()
-      where fs.indices.contains(k) {
-        let value = fs[k](clock)
-        let text =
-          p.tracks[k].name + "    f(" + String(format: "%.2f", clock) + ") = "
-          + (value.isFinite ? String(format: "%.2f", value) : "∅")
-        label(
-          text, pad, h * 0.24 - Double(row) * 22 * scale, 17, "TimesNewRomanPSMT",
-          ["Neon", "Polyphonic Colors"].contains(p.style) ? rgb(p.tracks[k].color) : ink)
-      }
-      label("\(page+1) / \(max(1,(visible.count+2)/3))", pad, h * 0.068, 13, "Menlo")
-    } else if p.formulaMode != "Страницы", rows.count > 3,
+    if p.formulaMode != "Страницы", rows.count > 3,
       rows.first?.contains("piecewise(") == true
     {
       let entries = Array(rows.dropFirst().dropLast())
