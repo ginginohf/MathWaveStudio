@@ -386,9 +386,16 @@ struct Studio: View {
             field("База, Гц", $p.base)
             field("Транспозиция", $p.transpose)
             Picker("Стиль", selection: $p.style) { ForEach(styles, id: \.self) { Text($0) } }
-            Picker("Камера", selection: $p.camera) {
-              ForEach(["Moving Camera", "Fixed Camera", "Full Composition"], id: \.self) {
-                Text($0)
+            Toggle(
+              "График по страницам",
+              isOn: Binding(get: { p.pagedScore ?? false }, set: { p.pagedScore = $0 }))
+            if p.pagedScore == true {
+              adjust("Секунд на страницу", \.window, 8)
+            } else {
+              Picker("Камера", selection: $p.camera) {
+                ForEach(["Moving Camera", "Fixed Camera", "Full Composition"], id: \.self) {
+                  Text($0)
+                }
               }
             }
             Picker("Линии", selection: $p.drawing) {

@@ -20,7 +20,8 @@ func draw(_ c: CGContext, _ w: Double, _ h: Double, _ p: Project, _ fs: [Fn], _ 
   let pad = w * 0.085
   let right = w - pad
   let top = h * 0.83
-  let bottom = h * 0.34
+  let paged = p.pagedScore == true
+  let bottom = h * (paged ? 0.45 : 0.34)
   func label(
     _ s: String, _ x: Double, _ y: Double, _ pt: Double, _ font: String = "TimesNewRomanPSMT",
     _ color: CGColor? = nil
@@ -40,8 +41,14 @@ func draw(_ c: CGContext, _ w: Double, _ h: Double, _ p: Project, _ fs: [Fn], _ 
     c.addLine(to: CGPoint(x: xx, y: yy))
     c.strokePath()
   }
-  let span = p.camera == "Full Composition" ? p.duration : min(max(0.1, p.window ?? 8), p.duration)
-  let start = p.camera == "Moving Camera" ? max(0, min(time - span * 0.42, p.duration - span)) : 0
+  let span =
+    !paged && p.camera == "Full Composition" ? p.duration : min(max(0.1, p.window ?? 8), p.duration)
+  let pages = max(1, Int(ceil(p.duration / span)))
+  let page = min(pages - 1, Int(time / span))
+  let start =
+    paged
+    ? Double(page) * span
+    : p.camera == "Moving Camera" ? max(0, min(time - span * 0.42, p.duration - span)) : 0
   func X(_ t: Double) -> Double { pad + (t - start) / span * (right - pad) }
   func Y(_ v: Double) -> Double {
     bottom + (v + max(1, p.range ?? 24)) / (2 * max(1, p.range ?? 24)) * (top - bottom)
@@ -71,7 +78,11 @@ func draw(_ c: CGContext, _ w: Double, _ h: Double, _ p: Project, _ fs: [Fn], _ 
   line(right, Y(0), right - 7 * scale, Y(0) - 3 * scale)
   label("y", pad - 4 * scale, top + 16 * scale, 19)
   label("x", right + 5 * scale, Y(0), 19)
-  label(String(p.title.prefix(38)), pad, h * 0.92, 29)
+  if paged {
+    label("\(page+1) / \(pages)", w * 0.46, h * 0.91, 23, "HelveticaNeue-Medium")
+  } else {
+    label(String(p.title.prefix(38)), pad, h * 0.92, 29)
+  }
   let visible = p.tracks.indices.filter { !p.tracks[$0].hidden }
   for j in visible where fs.indices.contains(j) {
     let color = ["Neon", "Polyphonic Colors"].contains(p.style) ? rgb(p.tracks[j].color) : ink
@@ -82,7 +93,7 @@ func draw(_ c: CGContext, _ w: Double, _ h: Double, _ p: Project, _ fs: [Fn], _ 
     for future in [true, false] {
       if future && p.drawing == "Progressive Drawing" { continue }
       let lo = future ? max(start, time) : start
-      let hi = future ? start + span : min(time, start + span)
+      let hi = future ? min(start + span, p.duration) : min(time, start + span)
       guard hi > lo else { continue }
       c.setAlpha(future ? (p.ghost ?? 0.19) : 1)
       c.setLineWidth((p.thickness ?? 1.7) * scale)
@@ -114,6 +125,14 @@ func draw(_ c: CGContext, _ w: Double, _ h: Double, _ p: Project, _ fs: [Fn], _ 
     c.restoreGState()
   }
   c.setAlpha(1)
+  if paged {
+    drawPageScore(
+      c, p, fs, clock: time * p.tempo / 120, playing: time < p.duration,
+      interval: (start * p.tempo / 120)..<(min(start + span, p.duration) * p.tempo / 120),
+      rect: CGRect(x: pad, y: h * 0.045, width: right - pad, height: h * 0.34), scale: scale,
+      ink: ink)
+    return
+  }
   if (p.formulaMode ?? "Полифония") == "Полифония" {
     let x = time * p.tempo / 120
     let solo = p.tracks.contains { $0.solo }

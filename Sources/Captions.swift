@@ -5,6 +5,8 @@ final class CaptionExpression {
   static let cache = NSCache<NSString, CaptionExpression>()
   var branches: [(Fn, String)] = []
   var starts: [Double] = []
+  var ends: [Double] = []
+  var conditions: [String] = []
   let fallback: String
   let gain: Fn
   static func get(_ track: Track) -> CaptionExpression {
@@ -48,11 +50,14 @@ final class CaptionExpression {
         starts = []
         return
       }
+      conditions.append(condition)
       branches.append((predicate, args[i + 1].trimmingCharacters(in: .whitespacesAndNewlines)))
-      let bounds = condition.replacingOccurrences(of: " ", with: "").components(separatedBy: "<=x<")
+      let bounds = condition.filter { !$0.isWhitespace }.replacingOccurrences(of: "≤", with: "<=")
+        .replacingOccurrences(of: "−", with: "-").components(separatedBy: "<=x<")
       if bounds.count == 2, let a = Double(bounds[0]), let b = Double(bounds[1]), a >= previousEnd,
         b > a
       {
+        ends.append(b)
         starts.append(a)
         previousEnd = b
       } else {

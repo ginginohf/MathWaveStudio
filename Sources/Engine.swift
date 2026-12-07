@@ -14,6 +14,7 @@ struct Track: Codable, Equatable {
 struct Project: Codable, Equatable {
   var version = 1, title = "Этюд", duration = 8.0, tempo = 120.0, base = 440.0, transpose = 0.0,
     style = "Polyphonic Colors", camera = "Moving Camera", drawing = "Ghost Preview"
+  var pagedScore: Bool?
   var formulaMode: String?
   var regionStart: Double?, regionEnd: Double?, loadLimit: Bool?, background: String?
   var master: Double?, window: Double?, range: Double?, thickness: Double?, radius: Double?,
